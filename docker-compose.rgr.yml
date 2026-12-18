@@ -1,0 +1,33 @@
+# Ізольований стенд РГР: OWASP Juice Shop (навмисно вразливий застосунок).
+# Образ складається з офіційного коду Juice Shop 20.5.0 (зафіксований коміт),
+# поверх якого накладаються виправлені файли цього репозиторію (RGR_STATE=after)
+# або не накладаються (RGR_STATE=before).
+# Мережа rgr-isolated позначена internal: контейнер не має маршруту до
+# зовнішньої мережі, а порт на хост не публікується.
+name: bpz-rgr
+
+services:
+  juice-shop:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        STATE: ${RGR_STATE:-after}
+    image: bpz-rgr/juice-shop:${RGR_STATE:-after}
+    container_name: bpz-rgr-juice-shop
+    networks:
+      - rgr-isolated
+    restart: "no"
+
+  client:
+    image: curlimages/curl:8.11.1
+    container_name: bpz-rgr-client
+    networks:
+      - rgr-isolated
+    entrypoint: ["curl"]
+    profiles: ["client"]
+
+networks:
+  rgr-isolated:
+    driver: bridge
+    internal: true
